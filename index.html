@@ -474,9 +474,15 @@
 
 <footer>RMBT SAMPLE TRACKER — data tersimpan otomatis per akun</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
-  const STORAGE_KEY = 'rmbt-records';
+  const SUPABASE_URL = 'https://lfskjnzszuxpnijvyeop.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_ah4QczKYvvI_yZg4zdL4Yw_YRrs7twR';
+  const TABLE = 'rmbt_records';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
   let records = [];
   let editingId = null;
 
@@ -487,26 +493,71 @@
     if(isNaN(dt)) return d;
     return dt.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
   };
-  const uid = () => 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
-  async function loadRecords(){
-    try{
-      const res = await window.storage.get(STORAGE_KEY, false);
-      records = res && res.value ? JSON.parse(res.value) : [];
-    }catch(e){
-      records = [];
-    }
-    render();
+  function setStatus(text, isError){
+    const el = $('save-status');
+    el.textContent = text;
+    el.style.color = isError ? 'var(--red)' : '';
+    const dot = document.querySelector('.dot');
+    if(dot) dot.style.background = isError ? 'var(--red)' : 'var(--teal)';
   }
 
-  async function persist(){
-    $('save-status').textContent = 'menyimpan...';
-    try{
-      const ok = await window.storage.set(STORAGE_KEY, JSON.stringify(records), false);
-      $('save-status').textContent = ok ? 'tersimpan otomatis' : 'gagal tersimpan';
-    }catch(e){
-      $('save-status').textContent = 'gagal tersimpan';
+  // ---- Mapping: JS camelCase <-> Supabase snake_case ----
+  function toDb(rec){
+    return {
+      part_code: rec.partCode,
+      batch_number: rec.batchNumber,
+      product_status: rec.productStatus,
+      submission_status: rec.submissionStatus,
+      submission_date: rec.submissionDate || null,
+      sample_qty: Number(rec.sampleQty) || 0,
+      kept_by: rec.keptBy || null,
+      kept_date: rec.keptDate || null,
+      handed_to_qe: !!rec.handedToQE,
+      qe_received_by: rec.qeReceivedBy || null,
+      qe_handover_date: rec.qeHandoverDate || null,
+      erp_status: rec.erpStatus,
+      notes: rec.notes || null
+    };
+  }
+
+  function fromDb(row){
+    return {
+      id: row.id,
+      partCode: row.part_code,
+      batchNumber: row.batch_number,
+      productStatus: row.product_status,
+      submissionStatus: row.submission_status,
+      submissionDate: row.submission_date,
+      sampleQty: row.sample_qty,
+      keptBy: row.kept_by,
+      keptDate: row.kept_date,
+      handedToQE: row.handed_to_qe,
+      qeReceivedBy: row.qe_received_by,
+      qeHandoverDate: row.qe_handover_date,
+      erpStatus: row.erp_status,
+      notes: row.notes,
+      updatedAt: row.updated_at
+    };
+  }
+
+  async function loadRecords(){
+    setStatus('memuat data...');
+    const { data, error } = await sb
+      .from(TABLE)
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if(error){
+      console.error(error);
+      setStatus('gagal terhubung ke Supabase', true);
+      records = [];
+      render();
+      return;
     }
+    records = (data || []).map(fromDb);
+    setStatus('tersambung ke Supabase');
+    render();
   }
 
   function clearForm(){
@@ -553,7 +604,6 @@
     if(!batchNumber){ alert('Batch Number wajib diisi.'); return; }
 
     const rec = {
-      id: editingId || uid(),
       partCode,
       batchNumber,
       submissionStatus: $('f-submissionStatus').value,
@@ -566,35 +616,55 @@
       notes: $('f-notes').value.trim(),
       handedToQE: $('f-handedToQE').checked,
       qeReceivedBy: $('f-qeReceivedBy').value.trim(),
-      qeHandoverDate: $('f-qeHandoverDate').value,
-      updatedAt: new Date().toISOString()
+      qeHandoverDate: $('f-qeHandoverDate').value
     };
 
+    const dbData = toDb(rec);
+    setStatus('menyimpan ke Supabase...');
+
+    let error;
     if(editingId){
-      const idx = records.findIndex(r => r.id === editingId);
-      if(idx > -1) records[idx] = rec;
+      ({ error } = await sb.from(TABLE).update(dbData).eq('id', editingId));
     } else {
-      records.unshift(rec);
+      ({ error } = await sb.from(TABLE).insert([dbData]));
     }
 
-    await persist();
+    if(error){
+      console.error(error);
+      alert('Gagal menyimpan ke Supabase: ' + error.message);
+      setStatus('gagal menyimpan', true);
+      return;
+    }
+
     clearForm();
-    render();
+    await loadRecords();
   }
 
   async function deleteRecord(id){
     if(!confirm('Hapus data ini?')) return;
-    records = records.filter(r => r.id !== id);
-    await persist();
-    render();
+    setStatus('menghapus...');
+    const { error } = await sb.from(TABLE).delete().eq('id', id);
+    if(error){
+      console.error(error);
+      alert('Gagal menghapus: ' + error.message);
+      setStatus('gagal menghapus', true);
+      return;
+    }
+    await loadRecords();
   }
 
   async function clearAll(){
     if(records.length === 0) return;
-    if(!confirm('Hapus SEMUA data rekap? Tindakan ini tidak bisa dibatalkan.')) return;
-    records = [];
-    await persist();
-    render();
+    if(!confirm('Hapus SEMUA data rekap di Supabase? Tindakan ini tidak bisa dibatalkan.')) return;
+    setStatus('menghapus semua...');
+    const { error } = await sb.from(TABLE).delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    if(error){
+      console.error(error);
+      alert('Gagal menghapus semua data: ' + error.message);
+      setStatus('gagal menghapus', true);
+      return;
+    }
+    await loadRecords();
   }
 
   function getFiltered(){
@@ -648,6 +718,23 @@
         <div class="stat-value">${handedQE}</div>
         <div class="stat-sub">${notHandedQE} masih belum diserahkan</div>
       </div>
+    `;
+  }
+
+  function renderBreakdown(){
+    const waiting = records.filter(r => (r.productStatus||'Waiting') === 'Waiting').length;
+    const kirim = records.filter(r => r.productStatus === 'Kirim').length;
+    const skip = records.filter(r => r.productStatus === 'Skip').length;
+    const erpBelum = records.filter(r => (r.erpStatus||'Belum') === 'Belum').length;
+    const erpPosting = records.filter(r => r.erpStatus === 'Tinggal Posting').length;
+    const erpVerif = records.filter(r => r.erpStatus === 'Sudah Verifikasi').length;
+    $('status-breakdown').innerHTML = `
+      <div class="breakdown-item"><span class="ps-pill ps-waiting">Waiting</span><span class="count">${waiting}</span></div>
+      <div class="breakdown-item"><span class="ps-pill ps-kirim">Kirim</span><span class="count">${kirim}</span></div>
+      <div class="breakdown-item"><span class="ps-pill ps-skip">Skip</span><span class="count">${skip}</span></div>
+      <div class="breakdown-item" style="margin-left:12px;padding-left:12px;border-left:1px solid var(--line);"><span class="erp-pill erp-belum">ERP Belum</span><span class="count">${erpBelum}</span></div>
+      <div class="breakdown-item"><span class="erp-pill erp-tinggal-posting">Tinggal Posting</span><span class="count">${erpPosting}</span></div>
+      <div class="breakdown-item"><span class="erp-pill erp-sudah-verifikasi">Sudah Verifikasi</span><span class="count">${erpVerif}</span></div>
     `;
   }
 
@@ -720,23 +807,6 @@
 
   function erpSlug(status){
     return (status || 'Belum').toLowerCase().replace(/,/g,'').replace(/\s+/g,'-');
-  }
-
-  function renderBreakdown(){
-    const waiting = records.filter(r => (r.productStatus||'Waiting') === 'Waiting').length;
-    const kirim = records.filter(r => r.productStatus === 'Kirim').length;
-    const skip = records.filter(r => r.productStatus === 'Skip').length;
-    const erpBelum = records.filter(r => (r.erpStatus||'Belum') === 'Belum').length;
-    const erpPosting = records.filter(r => r.erpStatus === 'Tinggal Posting').length;
-    const erpVerif = records.filter(r => r.erpStatus === 'Sudah Verifikasi').length;
-    $('status-breakdown').innerHTML = `
-      <div class="breakdown-item"><span class="ps-pill ps-waiting">Waiting</span><span class="count">${waiting}</span></div>
-      <div class="breakdown-item"><span class="ps-pill ps-kirim">Kirim</span><span class="count">${kirim}</span></div>
-      <div class="breakdown-item"><span class="ps-pill ps-skip">Skip</span><span class="count">${skip}</span></div>
-      <div class="breakdown-item" style="margin-left:12px;padding-left:12px;border-left:1px solid var(--line);"><span class="erp-pill erp-belum">ERP Belum</span><span class="count">${erpBelum}</span></div>
-      <div class="breakdown-item"><span class="erp-pill erp-tinggal-posting">Tinggal Posting</span><span class="count">${erpPosting}</span></div>
-      <div class="breakdown-item"><span class="erp-pill erp-sudah-verifikasi">Sudah Verifikasi</span><span class="count">${erpVerif}</span></div>
-    `;
   }
 
   function render(){
