@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>RMBT Sample Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #0E1721;
+    --panel: #16212F;
+    --panel-2: #1C2938;
+    --line: #2A3A4C;
+    --text: #E7EBEF;
+    --muted: #8CA0B3;
+    --amber: #E3A23C;
+    --amber-dim: #4A3A20;
+    --teal: #45B39D;
+    --teal-dim: #1D3A34;
+    --red: #D9695F;
+    --red-dim: #402425;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 28px 32px 60px;
+    min-height: 100vh;
+  }
+  ::selection{ background: var(--teal-dim); }
+
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  /* HEADER */
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+    margin-bottom: 26px;
+  }
+  .brand{ display:flex; flex-direction:column; gap:6px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+  h1{
+    margin:0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .subtitle{ color: var(--muted); font-size: 13px; }
+  .ledger-tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 6px 12px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .dot{ width:6px; height:6px; border-radius:50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+
+  /* SUMMARY CARDS */
+  .summary{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .stat{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    position:relative;
+    overflow:hidden;
+  }
+  .stat::before{
+    content:'';
+    position:absolute; top:0; left:0; bottom:0; width:3px;
+    background: var(--stat-color, var(--teal));
+  }
+  .stat-label{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .stat-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 28px;
+    font-weight: 600;
+    line-height:1;
+  }
+  .stat-sub{ font-size:11px; color:var(--muted); margin-top:6px; }
+
+  /* PANELS */
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+  .panel-head{
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+  }
+  .panel-title{ font-size:14px; font-weight:600; }
+  .panel-title .num{ color: var(--amber); font-family:'IBM Plex Mono', monospace; margin-right:6px;}
+
+  /* FORM */
+  .form-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    padding: 20px;
+  }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+  .field input, .field select, .field textarea{
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 9px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    outline:none;
+  }
+  .field input::placeholder, .field textarea::placeholder{ color:#54697D; font-family:'IBM Plex Sans', sans-serif; }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px var(--teal-dim);
+  }
+  .field.span2{ grid-column: span 2; }
+  .field.span4{ grid-column: span 4; }
+
+  .checkbox-row{
+    display:flex; align-items:center; gap:10px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 9px 12px;
+    height: 100%;
+  }
+  .checkbox-row input[type="checkbox"]{
+    width:16px; height:16px; accent-color: var(--teal); cursor:pointer;
+  }
+  .checkbox-label{ font-size:13px; color: var(--text); cursor:pointer; text-transform:none; letter-spacing:normal; }
+
+  .qe-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space:nowrap;
+  }
+  .qe-done{ background: var(--teal-dim); color: var(--teal); }
+  .qe-pending{ background: var(--red-dim); color: var(--red); }
+
+  .ps-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space:nowrap;
+  }
+  .ps-waiting{ background: var(--amber-dim); color: var(--amber); }
+  .ps-kirim{ background: var(--teal-dim); color: var(--teal); }
+  .ps-skip{ background: #2A3A4C; color: var(--muted); }
+
+  .erp-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space:nowrap;
+  }
+  .erp-belum{ background: var(--red-dim); color: var(--red); }
+  .erp-tinggal-posting{ background: var(--amber-dim); color: var(--amber); }
+  .erp-sudah-verifikasi{ background: var(--teal-dim); color: var(--teal); }
+
+  .status-breakdown{
+    display:flex; gap:16px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap:wrap;
+  }
+  .breakdown-item{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .breakdown-item .count{ font-family:'IBM Plex Mono', monospace; font-weight:600; color: var(--text); }
+
+  .form-actions{
+    grid-column: span 4;
+    display:flex; gap:10px; justify-content:flex-end; padding-top:4px;
+  }
+  button{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    font-size: 13px;
+    border-radius: 7px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    cursor:pointer;
+    transition: transform .08s ease, opacity .15s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  .btn-primary{ background: var(--teal); color: #05201B; }
+  .btn-primary:hover{ opacity:0.9; }
+  .btn-ghost{ background: transparent; color: var(--muted); border-color: var(--line); }
+  .btn-ghost:hover{ color: var(--text); border-color: var(--muted); }
+  .btn-danger-ghost{ background: transparent; color: var(--red); border-color: var(--red-dim); }
+  .btn-danger-ghost:hover{ background: var(--red-dim); }
+
+  /* FILTER BAR */
+  .filter-bar{
+    display:flex; gap:10px; padding: 14px 20px; flex-wrap:wrap; align-items:center;
+    border-bottom: 1px solid var(--line);
+  }
+  .filter-bar input, .filter-bar select{
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    outline:none;
+  }
+  .filter-bar input:focus, .filter-bar select:focus{ border-color: var(--teal); }
+  .filter-bar .search{ flex:1; min-width:180px; }
+
+  /* TABLE */
+  .table-wrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse: collapse; min-width: 920px; }
+  thead th{
+    text-align:left;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    white-space:nowrap;
+    position: sticky; top:0; background: var(--panel);
+  }
+  tbody td{
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  tbody tr:hover{ background: var(--panel-2); }
+  .part-code{ font-family:'IBM Plex Mono', monospace; font-weight:600; color: var(--text); }
+  .batch-tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    border-radius: 5px;
+    white-space:nowrap;
+  }
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space:nowrap;
+  }
+  .status-sent{ background: var(--teal-dim); color: var(--teal); }
+  .status-pending{ background: var(--amber-dim); color: var(--amber); }
+  .qty{ font-family:'IBM Plex Mono', monospace; font-weight:600; }
+  .notes-cell{ color: var(--muted); font-size:12px; max-width:180px; }
+  .row-actions{ display:flex; gap:6px; }
+  .icon-btn{
+    background:transparent; border:1px solid var(--line); color:var(--muted);
+    padding: 5px 9px; border-radius:6px; font-size:11px;
+  }
+  .icon-btn:hover{ color:var(--text); border-color:var(--muted); }
+
+  .empty-state{
+    padding: 50px 20px; text-align:center; color: var(--muted);
+  }
+  .empty-state .big{ font-size: 34px; margin-bottom:8px; }
+
+  footer{ margin-top: 22px; text-align:center; color: var(--muted); font-size: 11px; font-family:'IBM Plex Mono', monospace;}
+
+  @media (max-width: 1100px){
+    .summary{ grid-template-columns: repeat(3,1fr); }
+  }
+  @media (max-width: 900px){
+    .summary{ grid-template-columns: repeat(2,1fr); }
+    .form-grid{ grid-template-columns: repeat(2,1fr); }
+    .field.span2, .field.span4{ grid-column: span 2; }
+    .form-actions{ grid-column: span 2; }
+  }
+  @media (max-width: 520px){
+    body{ padding: 18px 14px 40px; }
+    .summary{ grid-template-columns: 1fr 1fr; }
+    .form-grid{ grid-template-columns: 1fr; }
+    .field.span2, .field.span4{ grid-column: span 1; }
+    .form-actions{ grid-column: span 1; }
+  }
+
+  [tabindex]:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible{
+    outline: 2px solid var(--teal); outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="eyebrow">Quality &middot; Sample Retention Log</div>
+    <h1>RMBT Sample Tracker</h1>
+    <div class="subtitle">Rekap status submission, batch, dan retained sample per part code</div>
+  </div>
+  <div class="ledger-tag"><span class="dot"></span><span id="save-status">tersimpan otomatis</span></div>
+</header>
+
+<div class="summary" id="summary-cards"></div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div class="panel-title"><span class="num" id="form-mode-num">+</span><span id="form-mode-label">Tambah Data Baru</span></div>
+    <button class="btn-ghost" id="cancel-edit-btn" style="display:none;">Batal Edit</button>
+  </div>
+  <div class="form-grid" id="record-form">
+    <div class="field">
+      <label>Part Code</label>
+      <input type="text" id="f-partCode" placeholder="mis. RM-2201-A">
+    </div>
+    <div class="field">
+      <label>Batch Number</label>
+      <input type="text" id="f-batchNumber" placeholder="mis. B-0456">
+    </div>
+    <div class="field">
+      <label>Status Produk</label>
+      <select id="f-productStatus">
+        <option value="Waiting">Waiting</option>
+        <option value="Kirim">Kirim</option>
+        <option value="Skip">Skip</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Status ERP</label>
+      <select id="f-erpStatus">
+        <option value="Belum">Belum</option>
+        <option value="Tinggal Posting">Sudah, Tinggal Posting</option>
+        <option value="Sudah Verifikasi">Sudah Verifikasi</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Status Submission</label>
+      <select id="f-submissionStatus">
+        <option value="Terkirim">Terkirim</option>
+        <option value="Belum Terkirim">Belum Terkirim</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Tanggal Submission</label>
+      <input type="date" id="f-submissionDate">
+    </div>
+    <div class="field">
+      <label>Qty Sample Di-Keep (pcs)</label>
+      <input type="number" min="0" id="f-sampleQty" placeholder="0">
+    </div>
+    <div class="field">
+      <label>Di-Keep Oleh</label>
+      <input type="text" id="f-keptBy" placeholder="Nama PIC">
+    </div>
+    <div class="field">
+      <label>Tanggal Keep</label>
+      <input type="date" id="f-keptDate">
+    </div>
+    <div class="field">
+      <label>Catatan (opsional)</label>
+      <input type="text" id="f-notes" placeholder="mis. lokasi simpan, no. rak">
+    </div>
+    <div class="field span2 checklist-field">
+      <label>Serah Terima Sample ke QE</label>
+      <div class="checkbox-row">
+        <input type="checkbox" id="f-handedToQE">
+        <label for="f-handedToQE" class="checkbox-label">Sudah diserahkan ke QE</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Diserahkan Kepada (QE)</label>
+      <input type="text" id="f-qeReceivedBy" placeholder="Nama QE penerima">
+    </div>
+    <div class="field">
+      <label>Tanggal Serah ke QE</label>
+      <input type="date" id="f-qeHandoverDate">
+    </div>
+    <div class="form-actions">
+      <button class="btn-ghost" id="reset-form-btn" type="button">Reset</button>
+      <button class="btn-primary" id="save-record-btn" type="button">Simpan Data</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div class="panel-title">Rekap Data</div>
+    <button class="btn-danger-ghost" id="clear-all-btn">Hapus Semua</button>
+  </div>
+  <div class="filter-bar">
+    <input type="text" class="search" id="search-input" placeholder="Cari part code / batch / nama PIC...">
+    <select id="filter-status">
+      <option value="">Semua Status</option>
+      <option value="Terkirim">Terkirim</option>
+      <option value="Belum Terkirim">Belum Terkirim</option>
+    </select>
+    <select id="filter-qe">
+      <option value="">Semua Status QE</option>
+      <option value="yes">Sudah ke QE</option>
+      <option value="no">Belum ke QE</option>
+    </select>
+    <select id="filter-productStatus">
+      <option value="">Semua Status Produk</option>
+      <option value="Waiting">Waiting</option>
+      <option value="Kirim">Kirim</option>
+      <option value="Skip">Skip</option>
+    </select>
+    <select id="filter-erpStatus">
+      <option value="">Semua Status ERP</option>
+      <option value="Belum">Belum</option>
+      <option value="Tinggal Posting">Sudah, Tinggal Posting</option>
+      <option value="Sudah Verifikasi">Sudah Verifikasi</option>
+    </select>
+  </div>
+  <div class="status-breakdown" id="status-breakdown"></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Part Code</th>
+          <th>Batch</th>
+          <th>Status Produk</th>
+          <th>Status ERP</th>
+          <th>Status Submission</th>
+          <th>Tgl Submission</th>
+          <th>Qty Keep</th>
+          <th>Di-Keep Oleh</th>
+          <th>Tgl Keep</th>
+          <th>Serah ke QE</th>
+          <th>Catatan</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div class="empty-state" id="empty-state" style="display:none;">
+      <div class="big">📋</div>
+      <div>Belum ada data. Tambahkan submission pertama lewat form di atas.</div>
+    </div>
+  </div>
+</div>
+
+<footer>RMBT SAMPLE TRACKER — data tersimpan otomatis per akun</footer>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'rmbt-records';
+  let records = [];
+  let editingId = null;
+
+  const $ = (id) => document.getElementById(id);
+  const fmtDate = (d) => {
+    if(!d) return '—';
+    const dt = new Date(d + 'T00:00:00');
+    if(isNaN(dt)) return d;
+    return dt.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+  };
+  const uid = () => 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  async function loadRecords(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, false);
+      records = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      records = [];
+    }
+    render();
+  }
+
+  async function persist(){
+    $('save-status').textContent = 'menyimpan...';
+    try{
+      const ok = await window.storage.set(STORAGE_KEY, JSON.stringify(records), false);
+      $('save-status').textContent = ok ? 'tersimpan otomatis' : 'gagal tersimpan';
+    }catch(e){
+      $('save-status').textContent = 'gagal tersimpan';
+    }
+  }
+
+  function clearForm(){
+    ['partCode','batchNumber','sampleQty','keptBy','notes'].forEach(k => $('f-'+k).value = '');
+    $('f-submissionStatus').value = 'Terkirim';
+    $('f-productStatus').value = 'Waiting';
+    $('f-erpStatus').value = 'Belum';
+    $('f-submissionDate').value = '';
+    $('f-keptDate').value = '';
+    $('f-handedToQE').checked = false;
+    $('f-qeReceivedBy').value = '';
+    $('f-qeHandoverDate').value = '';
+    editingId = null;
+    $('form-mode-num').textContent = '+';
+    $('form-mode-label').textContent = 'Tambah Data Baru';
+    $('cancel-edit-btn').style.display = 'none';
+  }
+
+  function fillForm(rec){
+    $('f-partCode').value = rec.partCode || '';
+    $('f-batchNumber').value = rec.batchNumber || '';
+    $('f-submissionStatus').value = rec.submissionStatus || 'Terkirim';
+    $('f-productStatus').value = rec.productStatus || 'Waiting';
+    $('f-erpStatus').value = rec.erpStatus || 'Belum';
+    $('f-submissionDate').value = rec.submissionDate || '';
+    $('f-sampleQty').value = rec.sampleQty ?? '';
+    $('f-keptBy').value = rec.keptBy || '';
+    $('f-keptDate').value = rec.keptDate || '';
+    $('f-notes').value = rec.notes || '';
+    $('f-handedToQE').checked = !!rec.handedToQE;
+    $('f-qeReceivedBy').value = rec.qeReceivedBy || '';
+    $('f-qeHandoverDate').value = rec.qeHandoverDate || '';
+    editingId = rec.id;
+    $('form-mode-num').textContent = '✎';
+    $('form-mode-label').textContent = 'Edit Data — ' + rec.partCode;
+    $('cancel-edit-btn').style.display = 'inline-block';
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  async function saveRecord(){
+    const partCode = $('f-partCode').value.trim();
+    const batchNumber = $('f-batchNumber').value.trim();
+    if(!partCode){ alert('Part Code wajib diisi.'); return; }
+    if(!batchNumber){ alert('Batch Number wajib diisi.'); return; }
+
+    const rec = {
+      id: editingId || uid(),
+      partCode,
+      batchNumber,
+      submissionStatus: $('f-submissionStatus').value,
+      productStatus: $('f-productStatus').value,
+      erpStatus: $('f-erpStatus').value,
+      submissionDate: $('f-submissionDate').value,
+      sampleQty: Number($('f-sampleQty').value) || 0,
+      keptBy: $('f-keptBy').value.trim(),
+      keptDate: $('f-keptDate').value,
+      notes: $('f-notes').value.trim(),
+      handedToQE: $('f-handedToQE').checked,
+      qeReceivedBy: $('f-qeReceivedBy').value.trim(),
+      qeHandoverDate: $('f-qeHandoverDate').value,
+      updatedAt: new Date().toISOString()
+    };
+
+    if(editingId){
+      const idx = records.findIndex(r => r.id === editingId);
+      if(idx > -1) records[idx] = rec;
+    } else {
+      records.unshift(rec);
+    }
+
+    await persist();
+    clearForm();
+    render();
+  }
+
+  async function deleteRecord(id){
+    if(!confirm('Hapus data ini?')) return;
+    records = records.filter(r => r.id !== id);
+    await persist();
+    render();
+  }
+
+  async function clearAll(){
+    if(records.length === 0) return;
+    if(!confirm('Hapus SEMUA data rekap? Tindakan ini tidak bisa dibatalkan.')) return;
+    records = [];
+    await persist();
+    render();
+  }
+
+  function getFiltered(){
+    const q = $('search-input').value.trim().toLowerCase();
+    const statusF = $('filter-status').value;
+    const qeF = $('filter-qe').value;
+    const psF = $('filter-productStatus').value;
+    const erpF = $('filter-erpStatus').value;
+    return records.filter(r => {
+      const matchesQ = !q || [r.partCode, r.batchNumber, r.keptBy, r.qeReceivedBy].join(' ').toLowerCase().includes(q);
+      const matchesStatus = !statusF || r.submissionStatus === statusF;
+      const matchesQE = !qeF || (qeF === 'yes' ? !!r.handedToQE : !r.handedToQE);
+      const matchesPS = !psF || r.productStatus === psF;
+      const matchesERP = !erpF || (r.erpStatus || 'Belum') === erpF;
+      return matchesQ && matchesStatus && matchesQE && matchesPS && matchesERP;
+    });
+  }
+
+  function renderSummary(){
+    const total = records.length;
+    const sent = records.filter(r => r.submissionStatus === 'Terkirim').length;
+    const pending = total - sent;
+    const totalQty = records.reduce((s,r) => s + (Number(r.sampleQty)||0), 0);
+    const pics = new Set(records.filter(r=>r.keptBy).map(r=>r.keptBy.trim().toLowerCase()));
+    const handedQE = records.filter(r => r.handedToQE).length;
+    const notHandedQE = total - handedQE;
+
+    $('summary-cards').innerHTML = `
+      <div class="stat" style="--stat-color: var(--teal)">
+        <div class="stat-label">Total Part Tercatat</div>
+        <div class="stat-value">${total}</div>
+        <div class="stat-sub">seluruh entri submission</div>
+      </div>
+      <div class="stat" style="--stat-color: var(--teal)">
+        <div class="stat-label">Submission Terkirim</div>
+        <div class="stat-value">${sent}</div>
+        <div class="stat-sub">${pending} belum dikirim</div>
+      </div>
+      <div class="stat" style="--stat-color: var(--amber)">
+        <div class="stat-label">Total Sample Di-Keep</div>
+        <div class="stat-value">${totalQty} <span style="font-size:14px;color:var(--muted)">pcs</span></div>
+        <div class="stat-sub">akumulasi seluruh batch</div>
+      </div>
+      <div class="stat" style="--stat-color: var(--amber)">
+        <div class="stat-label">PIC Penyimpan Aktif</div>
+        <div class="stat-value">${pics.size}</div>
+        <div class="stat-sub">orang berbeda tercatat</div>
+      </div>
+      <div class="stat" style="--stat-color: ${notHandedQE > 0 ? 'var(--red)' : 'var(--teal)'}">
+        <div class="stat-label">Sudah Diserahkan ke QE</div>
+        <div class="stat-value">${handedQE}</div>
+        <div class="stat-sub">${notHandedQE} masih belum diserahkan</div>
+      </div>
+    `;
+  }
+
+  function renderTable(){
+    const filtered = getFiltered();
+    const tbody = $('table-body');
+    const empty = $('empty-state');
+
+    if(filtered.length === 0){
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+      empty.querySelector('div:last-child').textContent = records.length === 0
+        ? 'Belum ada data. Tambahkan submission pertama lewat form di atas.'
+        : 'Tidak ada data yang cocok dengan pencarian/filter.';
+      return;
+    }
+    empty.style.display = 'none';
+
+    tbody.innerHTML = filtered.map(r => `
+      <tr>
+        <td class="part-code">${escapeHtml(r.partCode)}</td>
+        <td><span class="batch-tag">${escapeHtml(r.batchNumber)}</span></td>
+        <td>
+          <span class="ps-pill ps-${(r.productStatus||'Waiting').toLowerCase()}">${escapeHtml(r.productStatus || 'Waiting')}</span>
+        </td>
+        <td>
+          <span class="erp-pill erp-${erpSlug(r.erpStatus)}">${escapeHtml(r.erpStatus || 'Belum')}</span>
+        </td>
+        <td>
+          <span class="status-pill ${r.submissionStatus === 'Terkirim' ? 'status-sent' : 'status-pending'}">
+            ${r.submissionStatus === 'Terkirim' ? '● Terkirim' : '○ Belum Terkirim'}
+          </span>
+        </td>
+        <td class="mono">${fmtDate(r.submissionDate)}</td>
+        <td class="qty">${r.sampleQty ?? 0} pcs</td>
+        <td>${r.keptBy ? escapeHtml(r.keptBy) : '<span style="color:var(--muted)">—</span>'}</td>
+        <td class="mono">${fmtDate(r.keptDate)}</td>
+        <td>
+          <span class="qe-pill ${r.handedToQE ? 'qe-done' : 'qe-pending'}">
+            ${r.handedToQE ? '✔ Sudah' : '✘ Belum'}
+          </span>
+          ${r.handedToQE ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;">${r.qeReceivedBy ? escapeHtml(r.qeReceivedBy) : ''}${r.qeReceivedBy && r.qeHandoverDate ? ' · ' : ''}${r.qeHandoverDate ? fmtDate(r.qeHandoverDate) : ''}</div>` : ''}
+        </td>
+        <td class="notes-cell">${r.notes ? escapeHtml(r.notes) : '—'}</td>
+        <td>
+          <div class="row-actions">
+            <button class="icon-btn" data-edit="${r.id}">Edit</button>
+            <button class="icon-btn" data-del="${r.id}">Hapus</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const rec = records.find(r => r.id === btn.dataset.edit);
+        if(rec) fillForm(rec);
+      });
+    });
+    tbody.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => deleteRecord(btn.dataset.del));
+    });
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function erpSlug(status){
+    return (status || 'Belum').toLowerCase().replace(/,/g,'').replace(/\s+/g,'-');
+  }
+
+  function renderBreakdown(){
+    const waiting = records.filter(r => (r.productStatus||'Waiting') === 'Waiting').length;
+    const kirim = records.filter(r => r.productStatus === 'Kirim').length;
+    const skip = records.filter(r => r.productStatus === 'Skip').length;
+    const erpBelum = records.filter(r => (r.erpStatus||'Belum') === 'Belum').length;
+    const erpPosting = records.filter(r => r.erpStatus === 'Tinggal Posting').length;
+    const erpVerif = records.filter(r => r.erpStatus === 'Sudah Verifikasi').length;
+    $('status-breakdown').innerHTML = `
+      <div class="breakdown-item"><span class="ps-pill ps-waiting">Waiting</span><span class="count">${waiting}</span></div>
+      <div class="breakdown-item"><span class="ps-pill ps-kirim">Kirim</span><span class="count">${kirim}</span></div>
+      <div class="breakdown-item"><span class="ps-pill ps-skip">Skip</span><span class="count">${skip}</span></div>
+      <div class="breakdown-item" style="margin-left:12px;padding-left:12px;border-left:1px solid var(--line);"><span class="erp-pill erp-belum">ERP Belum</span><span class="count">${erpBelum}</span></div>
+      <div class="breakdown-item"><span class="erp-pill erp-tinggal-posting">Tinggal Posting</span><span class="count">${erpPosting}</span></div>
+      <div class="breakdown-item"><span class="erp-pill erp-sudah-verifikasi">Sudah Verifikasi</span><span class="count">${erpVerif}</span></div>
+    `;
+  }
+
+  function render(){
+    renderSummary();
+    renderBreakdown();
+    renderTable();
+  }
+
+  $('save-record-btn').addEventListener('click', saveRecord);
+  $('reset-form-btn').addEventListener('click', clearForm);
+  $('cancel-edit-btn').addEventListener('click', clearForm);
+  $('clear-all-btn').addEventListener('click', clearAll);
+  $('search-input').addEventListener('input', renderTable);
+  $('filter-status').addEventListener('change', renderTable);
+  $('filter-qe').addEventListener('change', renderTable);
+  $('filter-productStatus').addEventListener('change', renderTable);
+  $('filter-erpStatus').addEventListener('change', renderTable);
+
+  loadRecords();
+})();
+</script>
+
+</body>
+</html>
