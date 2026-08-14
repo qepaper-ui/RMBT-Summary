@@ -197,6 +197,17 @@
   .erp-tinggal-posting{ background: var(--amber-dim); color: var(--amber); }
   .erp-sudah-verifikasi{ background: var(--teal-dim); color: var(--teal); }
 
+  .pc-pending{
+    display:inline-flex; align-items:center; gap:4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    background: var(--amber-dim);
+    padding: 3px 8px;
+    border-radius: 5px;
+    white-space:nowrap;
+  }
+
   .status-breakdown{
     display:flex; gap:16px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap:wrap;
   }
@@ -342,8 +353,8 @@
   </div>
   <div class="form-grid" id="record-form">
     <div class="field">
-      <label>Part Code</label>
-      <input type="text" id="f-partCode" placeholder="mis. RM-2201-A">
+      <label>Part Code <span style="color:var(--muted);text-transform:none;letter-spacing:normal;">(kosongkan jika menyusul)</span></label>
+      <input type="text" id="f-partCode" placeholder="mis. RM-2201-A — atau kosongkan dulu">
     </div>
     <div class="field">
       <label>Batch Number</label>
@@ -442,6 +453,11 @@
       <option value="Belum">Belum</option>
       <option value="Tinggal Posting">Sudah, Tinggal Posting</option>
       <option value="Sudah Verifikasi">Sudah Verifikasi</option>
+    </select>
+    <select id="filter-partCode">
+      <option value="">Semua Part Code</option>
+      <option value="pending">Part Code Menyusul</option>
+      <option value="filled">Part Code Sudah Ada</option>
     </select>
   </div>
   <div class="status-breakdown" id="status-breakdown"></div>
@@ -600,7 +616,6 @@
   async function saveRecord(){
     const partCode = $('f-partCode').value.trim();
     const batchNumber = $('f-batchNumber').value.trim();
-    if(!partCode){ alert('Part Code wajib diisi.'); return; }
     if(!batchNumber){ alert('Batch Number wajib diisi.'); return; }
 
     const rec = {
@@ -673,13 +688,15 @@
     const qeF = $('filter-qe').value;
     const psF = $('filter-productStatus').value;
     const erpF = $('filter-erpStatus').value;
+    const pcF = $('filter-partCode').value;
     return records.filter(r => {
       const matchesQ = !q || [r.partCode, r.batchNumber, r.keptBy, r.qeReceivedBy].join(' ').toLowerCase().includes(q);
       const matchesStatus = !statusF || r.submissionStatus === statusF;
       const matchesQE = !qeF || (qeF === 'yes' ? !!r.handedToQE : !r.handedToQE);
       const matchesPS = !psF || r.productStatus === psF;
       const matchesERP = !erpF || (r.erpStatus || 'Belum') === erpF;
-      return matchesQ && matchesStatus && matchesQE && matchesPS && matchesERP;
+      const matchesPC = !pcF || (pcF === 'pending' ? !r.partCode : !!r.partCode);
+      return matchesQ && matchesStatus && matchesQE && matchesPS && matchesERP && matchesPC;
     });
   }
 
@@ -728,6 +745,7 @@
     const erpBelum = records.filter(r => (r.erpStatus||'Belum') === 'Belum').length;
     const erpPosting = records.filter(r => r.erpStatus === 'Tinggal Posting').length;
     const erpVerif = records.filter(r => r.erpStatus === 'Sudah Verifikasi').length;
+    const pcPending = records.filter(r => !r.partCode).length;
     $('status-breakdown').innerHTML = `
       <div class="breakdown-item"><span class="ps-pill ps-waiting">Waiting</span><span class="count">${waiting}</span></div>
       <div class="breakdown-item"><span class="ps-pill ps-kirim">Kirim</span><span class="count">${kirim}</span></div>
@@ -735,6 +753,7 @@
       <div class="breakdown-item" style="margin-left:12px;padding-left:12px;border-left:1px solid var(--line);"><span class="erp-pill erp-belum">ERP Belum</span><span class="count">${erpBelum}</span></div>
       <div class="breakdown-item"><span class="erp-pill erp-tinggal-posting">Tinggal Posting</span><span class="count">${erpPosting}</span></div>
       <div class="breakdown-item"><span class="erp-pill erp-sudah-verifikasi">Sudah Verifikasi</span><span class="count">${erpVerif}</span></div>
+      <div class="breakdown-item" style="margin-left:12px;padding-left:12px;border-left:1px solid var(--line);"><span class="pc-pending">\u25cb Part Code Menyusul</span><span class="count">${pcPending}</span></div>
     `;
   }
 
@@ -755,7 +774,7 @@
 
     tbody.innerHTML = filtered.map(r => `
       <tr>
-        <td class="part-code">${escapeHtml(r.partCode)}</td>
+        <td class="part-code">${r.partCode ? escapeHtml(r.partCode) : '<span class="pc-pending">\u25cb Menyusul</span>'}</td>
         <td><span class="batch-tag">${escapeHtml(r.batchNumber)}</span></td>
         <td>
           <span class="ps-pill ps-${(r.productStatus||'Waiting').toLowerCase()}">${escapeHtml(r.productStatus || 'Waiting')}</span>
@@ -824,6 +843,7 @@
   $('filter-qe').addEventListener('change', renderTable);
   $('filter-productStatus').addEventListener('change', renderTable);
   $('filter-erpStatus').addEventListener('change', renderTable);
+  $('filter-partCode').addEventListener('change', renderTable);
 
   loadRecords();
 })();
