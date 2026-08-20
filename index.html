@@ -114,6 +114,81 @@
     border-radius: 12px;
     margin-bottom: 20px;
   }
+
+  /* HEADLINE PANEL — RMBT masih Waiting */
+  .headline-panel{
+    border: 1px solid #5A4522;
+    background: linear-gradient(180deg, rgba(227,162,60,0.08), rgba(227,162,60,0.02));
+  }
+  .headline-head{
+    border-bottom: 1px solid #5A4522;
+  }
+  .headline-title{
+    display:flex; align-items:center; gap:10px;
+    font-size: 15px;
+    color: var(--amber);
+  }
+  .headline-dot{
+    width:9px; height:9px; border-radius:50%;
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+    animation: pulse-amber 1.8s infinite;
+  }
+  @keyframes pulse-amber{
+    0%{ opacity:1; }
+    50%{ opacity:0.35; }
+    100%{ opacity:1; }
+  }
+  .headline-count{
+    font-family:'IBM Plex Mono', monospace;
+    background: var(--amber-dim);
+    color: var(--amber);
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 20px;
+  }
+  .headline-sub{ font-size: 11px; color: var(--muted); }
+  .headline-list{
+    display:flex;
+    flex-direction:column;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .headline-row{
+    display:flex; align-items:center; gap:14px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #362a14;
+    cursor:pointer;
+    transition: background .12s ease;
+  }
+  .headline-row:last-child{ border-bottom:none; }
+  .headline-row:hover{ background: rgba(227,162,60,0.08); }
+  .headline-row .hr-part{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size: 13px;
+    min-width: 140px;
+  }
+  .headline-row .hr-batch{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    border-radius: 5px;
+    white-space:nowrap;
+  }
+  .headline-row .hr-meta{
+    margin-left:auto;
+    display:flex; align-items:center; gap:16px;
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space:nowrap;
+  }
+  .headline-empty{
+    padding: 18px 20px; color: var(--muted); font-size: 13px;
+  }
   .panel-head{
     padding: 16px 20px;
     border-bottom: 1px solid var(--line);
@@ -345,6 +420,18 @@
 </header>
 
 <div class="summary" id="summary-cards"></div>
+
+<div class="panel headline-panel" id="headline-panel" style="display:none;">
+  <div class="panel-head headline-head">
+    <div class="panel-title headline-title">
+      <span class="headline-dot"></span>
+      RMBT Masih Waiting
+      <span class="headline-count" id="headline-count">0</span>
+    </div>
+    <span class="headline-sub">perlu ditindaklanjuti</span>
+  </div>
+  <div class="headline-list" id="headline-list"></div>
+</div>
 
 <div class="panel">
   <div class="panel-head">
@@ -828,8 +915,46 @@
     return (status || 'Belum').toLowerCase().replace(/,/g,'').replace(/\s+/g,'-');
   }
 
+  function renderHeadline(){
+    const waitingItems = records
+      .filter(r => (r.productStatus || 'Waiting') === 'Waiting')
+      .sort((a,b) => {
+        if(!a.submissionDate) return 1;
+        if(!b.submissionDate) return -1;
+        return new Date(a.submissionDate) - new Date(b.submissionDate);
+      });
+
+    const panel = $('headline-panel');
+    if(waitingItems.length === 0){
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = 'block';
+    $('headline-count').textContent = waitingItems.length;
+
+    $('headline-list').innerHTML = waitingItems.map(r => `
+      <div class="headline-row" data-headline-id="${r.id}">
+        <span class="hr-part">${r.partCode ? escapeHtml(r.partCode) : '<span class="pc-pending">\u25cb Menyusul</span>'}</span>
+        <span class="hr-batch">${escapeHtml(r.batchNumber)}</span>
+        <span class="hr-meta">
+          <span>Submit: ${fmtDate(r.submissionDate)}</span>
+          <span>${r.sampleQty ?? 0} pcs</span>
+          <span>${r.keptBy ? escapeHtml(r.keptBy) : '\u2014'}</span>
+        </span>
+      </div>
+    `).join('');
+
+    $('headline-list').querySelectorAll('[data-headline-id]').forEach(row => {
+      row.addEventListener('click', () => {
+        const rec = records.find(r => r.id === row.dataset.headlineId);
+        if(rec) fillForm(rec);
+      });
+    });
+  }
+
   function render(){
     renderSummary();
+    renderHeadline();
     renderBreakdown();
     renderTable();
   }
