@@ -283,6 +283,46 @@
     white-space:nowrap;
   }
 
+  .admin-req-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space:nowrap;
+  }
+  .admin-req-yes{ background: var(--amber-dim); color: var(--amber); }
+  .admin-req-no{ background: #2A3A4C; color: var(--muted); }
+
+  .admin-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space:nowrap;
+  }
+  .admin-done{ background: var(--teal-dim); color: var(--teal); }
+  .admin-pending{ background: var(--red-dim); color: var(--red); }
+
+  /* HEADLINE PANEL variant — Ambil Produk Jadi (teal) */
+  .headline-panel.headline-teal{
+    border: 1px solid #1F4A42;
+    background: linear-gradient(180deg, rgba(69,179,157,0.09), rgba(69,179,157,0.02));
+  }
+  .headline-panel.headline-teal .headline-head{ border-bottom: 1px solid #1F4A42; }
+  .headline-panel.headline-teal .headline-title{ color: var(--teal); }
+  .headline-panel.headline-teal .headline-dot{
+    background: var(--teal); box-shadow: 0 0 10px var(--teal);
+    animation: pulse-teal 1.8s infinite;
+  }
+  @keyframes pulse-teal{
+    0%{ opacity:1; } 50%{ opacity:0.35; } 100%{ opacity:1; }
+  }
+  .headline-panel.headline-teal .headline-count{ background: var(--teal-dim); color: var(--teal); }
+  .headline-panel.headline-teal .headline-row:hover{ background: rgba(69,179,157,0.09); }
+  .headline-panel.headline-teal .headline-row{ border-bottom: 1px solid #16332e; }
+
   .status-breakdown{
     display:flex; gap:16px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap:wrap;
   }
@@ -433,6 +473,18 @@
   <div class="headline-list" id="headline-list"></div>
 </div>
 
+<div class="panel headline-panel headline-teal" id="headline-panel-pickup" style="display:none;">
+  <div class="panel-head headline-head">
+    <div class="panel-title headline-title">
+      <span class="headline-dot"></span>
+      Ambil Produk Jadi
+      <span class="headline-count" id="headline-count-pickup">0</span>
+    </div>
+    <span class="headline-sub">sudah diserahkan ke Admin Pengiriman — ambil produk jadi per batch</span>
+  </div>
+  <div class="headline-list" id="headline-list-pickup"></div>
+</div>
+
 <div class="panel">
   <div class="panel-head">
     <div class="panel-title"><span class="num" id="form-mode-num">+</span><span id="form-mode-label">Tambah Data Baru</span></div>
@@ -505,6 +557,28 @@
       <label>Tanggal Serah ke QE</label>
       <input type="date" id="f-qeHandoverDate">
     </div>
+    <div class="field span2 checklist-field">
+      <label>RMBT ke Admin</label>
+      <div class="checkbox-row">
+        <input type="checkbox" id="f-adminRequired">
+        <label for="f-adminRequired" class="checkbox-label">RMBT harus dikirim ke Admin</label>
+      </div>
+    </div>
+    <div class="field span2 checklist-field">
+      <label>Serah Terima ke Admin Pengiriman</label>
+      <div class="checkbox-row">
+        <input type="checkbox" id="f-handedToAdmin">
+        <label for="f-handedToAdmin" class="checkbox-label">Sudah diserahkan ke Admin Pengiriman</label>
+      </div>
+    </div>
+    <div class="field">
+      <label>Diserahkan Kepada (Admin)</label>
+      <input type="text" id="f-adminReceivedBy" placeholder="Nama Admin penerima">
+    </div>
+    <div class="field">
+      <label>Tanggal Serah ke Admin</label>
+      <input type="date" id="f-adminHandoverDate">
+    </div>
     <div class="form-actions">
       <button class="btn-ghost" id="reset-form-btn" type="button">Reset</button>
       <button class="btn-primary" id="save-record-btn" type="button">Simpan Data</button>
@@ -546,6 +620,16 @@
       <option value="pending">Part Code Menyusul</option>
       <option value="filled">Part Code Sudah Ada</option>
     </select>
+    <select id="filter-adminRequired">
+      <option value="">Semua RMBT ke Admin</option>
+      <option value="yes">Harus ke Admin</option>
+      <option value="no">Tidak Perlu</option>
+    </select>
+    <select id="filter-admin">
+      <option value="">Semua Status Admin Pengiriman</option>
+      <option value="yes">Sudah ke Admin Pengiriman</option>
+      <option value="no">Belum ke Admin Pengiriman</option>
+    </select>
   </div>
   <div class="status-breakdown" id="status-breakdown"></div>
   <div class="table-wrap">
@@ -562,6 +646,8 @@
           <th>Di-Keep Oleh</th>
           <th>Tgl Keep</th>
           <th>Serah ke QE</th>
+          <th>RMBT ke Admin</th>
+          <th>Serah ke Admin Pengiriman</th>
           <th>Catatan</th>
           <th>Aksi</th>
         </tr>
@@ -620,6 +706,10 @@
       qe_received_by: rec.qeReceivedBy || null,
       qe_handover_date: rec.qeHandoverDate || null,
       erp_status: rec.erpStatus,
+      admin_required: !!rec.adminRequired,
+      handed_to_admin: !!rec.handedToAdmin,
+      admin_received_by: rec.adminReceivedBy || null,
+      admin_handover_date: rec.adminHandoverDate || null,
       notes: rec.notes || null
     };
   }
@@ -639,6 +729,10 @@
       qeReceivedBy: row.qe_received_by,
       qeHandoverDate: row.qe_handover_date,
       erpStatus: row.erp_status,
+      adminRequired: row.admin_required,
+      handedToAdmin: row.handed_to_admin,
+      adminReceivedBy: row.admin_received_by,
+      adminHandoverDate: row.admin_handover_date,
       notes: row.notes,
       updatedAt: row.updated_at
     };
@@ -673,6 +767,10 @@
     $('f-handedToQE').checked = false;
     $('f-qeReceivedBy').value = '';
     $('f-qeHandoverDate').value = '';
+    $('f-adminRequired').checked = false;
+    $('f-handedToAdmin').checked = false;
+    $('f-adminReceivedBy').value = '';
+    $('f-adminHandoverDate').value = '';
     editingId = null;
     $('form-mode-num').textContent = '+';
     $('form-mode-label').textContent = 'Tambah Data Baru';
@@ -693,6 +791,10 @@
     $('f-handedToQE').checked = !!rec.handedToQE;
     $('f-qeReceivedBy').value = rec.qeReceivedBy || '';
     $('f-qeHandoverDate').value = rec.qeHandoverDate || '';
+    $('f-adminRequired').checked = !!rec.adminRequired;
+    $('f-handedToAdmin').checked = !!rec.handedToAdmin;
+    $('f-adminReceivedBy').value = rec.adminReceivedBy || '';
+    $('f-adminHandoverDate').value = rec.adminHandoverDate || '';
     editingId = rec.id;
     $('form-mode-num').textContent = '✎';
     $('form-mode-label').textContent = 'Edit Data — ' + rec.partCode;
@@ -718,7 +820,11 @@
       notes: $('f-notes').value.trim(),
       handedToQE: $('f-handedToQE').checked,
       qeReceivedBy: $('f-qeReceivedBy').value.trim(),
-      qeHandoverDate: $('f-qeHandoverDate').value
+      qeHandoverDate: $('f-qeHandoverDate').value,
+      adminRequired: $('f-adminRequired').checked,
+      handedToAdmin: $('f-handedToAdmin').checked,
+      adminReceivedBy: $('f-adminReceivedBy').value.trim(),
+      adminHandoverDate: $('f-adminHandoverDate').value
     };
 
     const dbData = toDb(rec);
@@ -776,14 +882,18 @@
     const psF = $('filter-productStatus').value;
     const erpF = $('filter-erpStatus').value;
     const pcF = $('filter-partCode').value;
+    const adminReqF = $('filter-adminRequired').value;
+    const adminF = $('filter-admin').value;
     return records.filter(r => {
-      const matchesQ = !q || [r.partCode, r.batchNumber, r.keptBy, r.qeReceivedBy].join(' ').toLowerCase().includes(q);
+      const matchesQ = !q || [r.partCode, r.batchNumber, r.keptBy, r.qeReceivedBy, r.adminReceivedBy].join(' ').toLowerCase().includes(q);
       const matchesStatus = !statusF || r.submissionStatus === statusF;
       const matchesQE = !qeF || (qeF === 'yes' ? !!r.handedToQE : !r.handedToQE);
       const matchesPS = !psF || r.productStatus === psF;
       const matchesERP = !erpF || (r.erpStatus || 'Belum') === erpF;
       const matchesPC = !pcF || (pcF === 'pending' ? !r.partCode : !!r.partCode);
-      return matchesQ && matchesStatus && matchesQE && matchesPS && matchesERP && matchesPC;
+      const matchesAdminReq = !adminReqF || (adminReqF === 'yes' ? !!r.adminRequired : !r.adminRequired);
+      const matchesAdmin = !adminF || (adminF === 'yes' ? !!r.handedToAdmin : !r.handedToAdmin);
+      return matchesQ && matchesStatus && matchesQE && matchesPS && matchesERP && matchesPC && matchesAdminReq && matchesAdmin;
     });
   }
 
@@ -884,6 +994,17 @@
           </span>
           ${r.handedToQE ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;">${r.qeReceivedBy ? escapeHtml(r.qeReceivedBy) : ''}${r.qeReceivedBy && r.qeHandoverDate ? ' · ' : ''}${r.qeHandoverDate ? fmtDate(r.qeHandoverDate) : ''}</div>` : ''}
         </td>
+        <td>
+          <span class="admin-req-pill ${r.adminRequired ? 'admin-req-yes' : 'admin-req-no'}">
+            ${r.adminRequired ? '\u26a0 Harus Kirim' : '\u2014 Tidak Perlu'}
+          </span>
+        </td>
+        <td>
+          <span class="admin-pill ${r.handedToAdmin ? 'admin-done' : 'admin-pending'}">
+            ${r.handedToAdmin ? '\u2714 Sudah' : '\u2718 Belum'}
+          </span>
+          ${r.handedToAdmin ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;">${r.adminReceivedBy ? escapeHtml(r.adminReceivedBy) : ''}${r.adminReceivedBy && r.adminHandoverDate ? ' · ' : ''}${r.adminHandoverDate ? fmtDate(r.adminHandoverDate) : ''}</div>` : ''}
+        </td>
         <td class="notes-cell">${r.notes ? escapeHtml(r.notes) : '—'}</td>
         <td>
           <div class="row-actions">
@@ -952,9 +1073,67 @@
     });
   }
 
+  function renderHeadlinePickup(){
+    const pickupItems = records.filter(r => r.handedToAdmin);
+
+    const panel = $('headline-panel-pickup');
+    if(pickupItems.length === 0){
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = 'block';
+
+    // Group by batch number so the action item reads "ambil produk jadi batch X"
+    const groups = {};
+    pickupItems.forEach(r => {
+      const key = r.batchNumber || '(tanpa batch)';
+      if(!groups[key]) groups[key] = [];
+      groups[key].push(r);
+    });
+
+    const batchKeys = Object.keys(groups).sort((a,b) => {
+      const da = groups[a].map(r=>r.adminHandoverDate).filter(Boolean).sort()[0];
+      const db = groups[b].map(r=>r.adminHandoverDate).filter(Boolean).sort()[0];
+      if(!da) return 1;
+      if(!db) return -1;
+      return new Date(da) - new Date(db);
+    });
+
+    $('headline-count-pickup').textContent = batchKeys.length;
+
+    $('headline-list-pickup').innerHTML = batchKeys.map(batch => {
+      const items = groups[batch];
+      const totalQty = items.reduce((s,r) => s + (Number(r.sampleQty)||0), 0);
+      const parts = items.map(r => r.partCode ? escapeHtml(r.partCode) : 'Menyusul').join(', ');
+      const latestAdminBy = items.find(r => r.adminReceivedBy)?.adminReceivedBy;
+      const earliestDate = items.map(r=>r.adminHandoverDate).filter(Boolean).sort()[0];
+      const ids = items.map(r => r.id).join(',');
+      return `
+        <div class="headline-row" data-headline-batch="${escapeHtml(batch)}" data-headline-ids="${ids}">
+          <span class="hr-part">Ambil batch <span class="hr-batch" style="margin-left:6px;">${escapeHtml(batch)}</span></span>
+          <span class="hr-meta">
+            <span>${items.length} item: ${parts}</span>
+            <span>${totalQty} pcs</span>
+            <span>${latestAdminBy ? 'Admin: ' + escapeHtml(latestAdminBy) : ''}</span>
+            <span>${earliestDate ? fmtDate(earliestDate) : ''}</span>
+          </span>
+        </div>
+      `;
+    }).join('');
+
+    $('headline-list-pickup').querySelectorAll('[data-headline-batch]').forEach(row => {
+      row.addEventListener('click', () => {
+        const firstId = row.dataset.headlineIds.split(',')[0];
+        const rec = records.find(r => r.id === firstId);
+        if(rec) fillForm(rec);
+      });
+    });
+  }
+
   function render(){
     renderSummary();
     renderHeadline();
+    renderHeadlinePickup();
     renderBreakdown();
     renderTable();
   }
@@ -969,6 +1148,8 @@
   $('filter-productStatus').addEventListener('change', renderTable);
   $('filter-erpStatus').addEventListener('change', renderTable);
   $('filter-partCode').addEventListener('change', renderTable);
+  $('filter-adminRequired').addEventListener('change', renderTable);
+  $('filter-admin').addEventListener('change', renderTable);
 
   loadRecords();
 })();
