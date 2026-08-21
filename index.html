@@ -323,6 +323,25 @@
   .headline-panel.headline-teal .headline-row:hover{ background: rgba(69,179,157,0.09); }
   .headline-panel.headline-teal .headline-row{ border-bottom: 1px solid #16332e; }
 
+  /* HEADLINE PANEL variant — Harus Dikirim ke Admin (red / hot line) */
+  .headline-panel.headline-red{
+    border: 1px solid #5E2A26;
+    background: linear-gradient(180deg, rgba(217,105,95,0.12), rgba(217,105,95,0.03));
+    box-shadow: 0 0 0 1px rgba(217,105,95,0.15);
+  }
+  .headline-panel.headline-red .headline-head{ border-bottom: 1px solid #5E2A26; }
+  .headline-panel.headline-red .headline-title{ color: var(--red); }
+  .headline-panel.headline-red .headline-dot{
+    background: var(--red); box-shadow: 0 0 10px var(--red);
+    animation: pulse-red 1.1s infinite;
+  }
+  @keyframes pulse-red{
+    0%{ opacity:1; transform:scale(1); } 50%{ opacity:0.3; transform:scale(1.25); } 100%{ opacity:1; transform:scale(1); }
+  }
+  .headline-panel.headline-red .headline-count{ background: var(--red-dim); color: var(--red); }
+  .headline-panel.headline-red .headline-row:hover{ background: rgba(217,105,95,0.1); }
+  .headline-panel.headline-red .headline-row{ border-bottom: 1px solid #402425; }
+
   .status-breakdown{
     display:flex; gap:16px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap:wrap;
   }
@@ -471,6 +490,18 @@
     <span class="headline-sub">perlu ditindaklanjuti</span>
   </div>
   <div class="headline-list" id="headline-list"></div>
+</div>
+
+<div class="panel headline-panel headline-red" id="headline-panel-admin" style="display:none;">
+  <div class="panel-head headline-head">
+    <div class="panel-title headline-title">
+      <span class="headline-dot"></span>
+      Harus Dikirim ke Admin
+      <span class="headline-count" id="headline-count-admin">0</span>
+    </div>
+    <span class="headline-sub">hot line — segera kirim ke Admin</span>
+  </div>
+  <div class="headline-list" id="headline-list-admin"></div>
 </div>
 
 <div class="panel headline-panel headline-teal" id="headline-panel-pickup" style="display:none;">
@@ -1130,9 +1161,47 @@
     });
   }
 
+  function renderHeadlineAdmin(){
+    const hotItems = records
+      .filter(r => r.adminRequired && !r.handedToAdmin)
+      .sort((a,b) => {
+        if(!a.submissionDate) return 1;
+        if(!b.submissionDate) return -1;
+        return new Date(a.submissionDate) - new Date(b.submissionDate);
+      });
+
+    const panel = $('headline-panel-admin');
+    if(hotItems.length === 0){
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = 'block';
+    $('headline-count-admin').textContent = hotItems.length;
+
+    $('headline-list-admin').innerHTML = hotItems.map(r => `
+      <div class="headline-row" data-headline-id="${r.id}">
+        <span class="hr-part">${r.partCode ? escapeHtml(r.partCode) : '<span class="pc-pending">\u25cb Menyusul</span>'}</span>
+        <span class="hr-batch">${escapeHtml(r.batchNumber)}</span>
+        <span class="hr-meta">
+          <span>Submit: ${fmtDate(r.submissionDate)}</span>
+          <span>${r.sampleQty ?? 0} pcs</span>
+          <span>${r.keptBy ? escapeHtml(r.keptBy) : '\u2014'}</span>
+        </span>
+      </div>
+    `).join('');
+
+    $('headline-list-admin').querySelectorAll('[data-headline-id]').forEach(row => {
+      row.addEventListener('click', () => {
+        const rec = records.find(r => r.id === row.dataset.headlineId);
+        if(rec) fillForm(rec);
+      });
+    });
+  }
+
   function render(){
     renderSummary();
     renderHeadline();
+    renderHeadlineAdmin();
     renderHeadlinePickup();
     renderBreakdown();
     renderTable();
