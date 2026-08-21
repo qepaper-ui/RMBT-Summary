@@ -222,7 +222,31 @@
     box-shadow: 0 0 0 3px var(--teal-dim);
   }
   .field.span2{ grid-column: span 2; }
+  .field.span3{ grid-column: span 3; }
   .field.span4{ grid-column: span 4; }
+
+  .field input[type="file"]{
+    padding: 7px 8px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+  }
+  .report-info{
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 6px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .report-info a{ color: var(--teal); text-decoration:none; }
+  .report-info a:hover{ text-decoration:underline; }
+  .report-clear-btn{
+    font-size: 11px;
+    background:transparent;
+    border: 1px solid var(--red-dim);
+    color: var(--red);
+    padding: 3px 9px;
+    border-radius: 5px;
+  }
+  .report-clear-btn:hover{ background: var(--red-dim); }
 
   .checkbox-row{
     display:flex; align-items:center; gap:10px;
@@ -304,6 +328,19 @@
   }
   .admin-done{ background: var(--teal-dim); color: var(--teal); }
   .admin-pending{ background: var(--red-dim); color: var(--red); }
+
+  .test-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight:600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space:nowrap;
+  }
+  .test-pass{ background: var(--teal-dim); color: var(--teal); }
+  .test-fail{ background: var(--red-dim); color: var(--red); }
+  .test-belum-ada-hasil{ background: #2A3A4C; color: var(--muted); }
 
   /* HEADLINE PANEL variant — Ambil Produk Jadi (teal) */
   .headline-panel.headline-teal{
@@ -388,36 +425,54 @@
   .filter-bar input:focus, .filter-bar select:focus{ border-color: var(--teal); }
   .filter-bar .search{ flex:1; min-width:180px; }
 
-  /* TABLE */
-  .table-wrap{ overflow-x:auto; }
-  table{ width:100%; border-collapse: collapse; min-width: 920px; }
-  thead th{
-    text-align:left;
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+  /* WAITING LIST / QUEUE CARDS */
+  .queue-wrap{ padding: 6px 8px 14px; }
+  .queue-list{ display:flex; flex-direction:column; gap:10px; padding: 10px 12px; }
+
+  .queue-card{
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line);
+    border-radius: 9px;
+    padding: 14px 16px;
+    display:flex;
+    gap:14px;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .queue-card:hover{ background: #1F2C3C; }
+  .queue-card.qc-waiting{ border-left-color: var(--amber); }
+  .queue-card.qc-kirim{ border-left-color: var(--teal); }
+  .queue-card.qc-skip{ border-left-color: var(--line); opacity: 0.72; }
+
+  .queue-rank{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
     color: var(--muted);
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--line);
-    white-space:nowrap;
-    position: sticky; top:0; background: var(--panel);
+    min-width: 26px;
+    padding-top: 2px;
+    flex-shrink:0;
   }
-  tbody td{
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--line);
-    font-size: 13px;
-    vertical-align: top;
+
+  .queue-body{ flex:1; min-width:0; }
+
+  .queue-top{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    margin-bottom: 10px;
   }
-  tbody tr:hover{ background: var(--panel-2); }
-  .part-code{ font-family:'IBM Plex Mono', monospace; font-weight:600; color: var(--text); }
+  .part-code{ font-family:'IBM Plex Mono', monospace; font-weight:600; color: var(--text); font-size: 14.5px; }
   .batch-tag{
     font-family:'IBM Plex Mono', monospace;
     font-size: 11px;
-    background: var(--panel-2);
+    background: var(--panel);
     border: 1px solid var(--line);
     padding: 3px 8px;
     border-radius: 5px;
     white-space:nowrap;
+  }
+
+  .queue-badges{
+    display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+    margin-bottom: 10px;
   }
   .status-pill{
     display:inline-flex; align-items:center; gap:6px;
@@ -430,8 +485,35 @@
   .status-sent{ background: var(--teal-dim); color: var(--teal); }
   .status-pending{ background: var(--amber-dim); color: var(--amber); }
   .qty{ font-family:'IBM Plex Mono', monospace; font-weight:600; }
-  .notes-cell{ color: var(--muted); font-size:12px; max-width:180px; }
-  .row-actions{ display:flex; gap:6px; }
+
+  .queue-meta{
+    display:flex; flex-wrap:wrap; gap: 8px 22px;
+    font-size: 12px; color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .queue-meta strong{ color: var(--text); font-weight:500; }
+  .queue-meta .mono{ color: var(--text); }
+
+  .queue-notes{ color: var(--muted); font-size:12px; margin-bottom:10px; }
+
+  .queue-footer{
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+  .report-link-btn{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size: 11.5px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    text-decoration:none;
+    background: var(--teal-dim);
+    color: var(--teal);
+    padding: 5px 11px;
+    border-radius: 6px;
+  }
+  .report-link-btn:hover{ opacity:0.85; }
+  .report-none{ font-size: 11.5px; color: var(--muted); }
+
+  .row-actions{ display:flex; gap:6px; flex-shrink:0; }
   .icon-btn{
     background:transparent; border:1px solid var(--line); color:var(--muted);
     padding: 5px 9px; border-radius:6px; font-size:11px;
@@ -451,14 +533,14 @@
   @media (max-width: 900px){
     .summary{ grid-template-columns: repeat(2,1fr); }
     .form-grid{ grid-template-columns: repeat(2,1fr); }
-    .field.span2, .field.span4{ grid-column: span 2; }
+    .field.span2, .field.span3, .field.span4{ grid-column: span 2; }
     .form-actions{ grid-column: span 2; }
   }
   @media (max-width: 520px){
     body{ padding: 18px 14px 40px; }
     .summary{ grid-template-columns: 1fr 1fr; }
     .form-grid{ grid-template-columns: 1fr; }
-    .field.span2, .field.span4{ grid-column: span 1; }
+    .field.span2, .field.span3, .field.span4{ grid-column: span 1; }
     .form-actions{ grid-column: span 1; }
   }
 
@@ -610,6 +692,19 @@
       <label>Tanggal Serah ke Admin</label>
       <input type="date" id="f-adminHandoverDate">
     </div>
+    <div class="field">
+      <label>Hasil Test</label>
+      <select id="f-testResult">
+        <option value="Belum Ada Hasil">Belum Ada Hasil</option>
+        <option value="Pass">Pass</option>
+        <option value="Fail">Fail</option>
+      </select>
+    </div>
+    <div class="field span3">
+      <label>Test Report (PDF / Gambar / Doc)</label>
+      <input type="file" id="f-testReportFile" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+      <div id="current-report-info" class="report-info"></div>
+    </div>
     <div class="form-actions">
       <button class="btn-ghost" id="reset-form-btn" type="button">Reset</button>
       <button class="btn-primary" id="save-record-btn" type="button">Simpan Data</button>
@@ -619,7 +714,7 @@
 
 <div class="panel">
   <div class="panel-head">
-    <div class="panel-title">Rekap Data</div>
+    <div class="panel-title">Waiting List RMBT</div>
     <button class="btn-danger-ghost" id="clear-all-btn">Hapus Semua</button>
   </div>
   <div class="filter-bar">
@@ -661,30 +756,16 @@
       <option value="yes">Sudah ke Admin Pengiriman</option>
       <option value="no">Belum ke Admin Pengiriman</option>
     </select>
+    <select id="filter-testResult">
+      <option value="">Semua Hasil Test</option>
+      <option value="Belum Ada Hasil">Belum Ada Hasil</option>
+      <option value="Pass">Pass</option>
+      <option value="Fail">Fail</option>
+    </select>
   </div>
   <div class="status-breakdown" id="status-breakdown"></div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Part Code</th>
-          <th>Batch</th>
-          <th>Status Produk</th>
-          <th>Status ERP</th>
-          <th>Status Submission</th>
-          <th>Tgl Submission</th>
-          <th>Qty Keep</th>
-          <th>Di-Keep Oleh</th>
-          <th>Tgl Keep</th>
-          <th>Serah ke QE</th>
-          <th>RMBT ke Admin</th>
-          <th>Serah ke Admin Pengiriman</th>
-          <th>Catatan</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody id="table-body"></tbody>
-    </table>
+  <div class="queue-wrap">
+    <div class="queue-list" id="queue-list"></div>
     <div class="empty-state" id="empty-state" style="display:none;">
       <div class="big">📋</div>
       <div>Belum ada data. Tambahkan submission pertama lewat form di atas.</div>
@@ -705,6 +786,9 @@
 
   let records = [];
   let editingId = null;
+  let editingRecordSnapshot = null;
+  let clearReportFlag = false;
+  const REPORT_BUCKET = 'test-reports';
 
   const $ = (id) => document.getElementById(id);
   const fmtDate = (d) => {
@@ -741,6 +825,9 @@
       handed_to_admin: !!rec.handedToAdmin,
       admin_received_by: rec.adminReceivedBy || null,
       admin_handover_date: rec.adminHandoverDate || null,
+      test_result: rec.testResult || 'Belum Ada Hasil',
+      test_report_url: rec.testReportUrl || null,
+      test_report_name: rec.testReportName || null,
       notes: rec.notes || null
     };
   }
@@ -764,6 +851,9 @@
       handedToAdmin: row.handed_to_admin,
       adminReceivedBy: row.admin_received_by,
       adminHandoverDate: row.admin_handover_date,
+      testResult: row.test_result,
+      testReportUrl: row.test_report_url,
+      testReportName: row.test_report_name,
       notes: row.notes,
       updatedAt: row.updated_at
     };
@@ -802,10 +892,31 @@
     $('f-handedToAdmin').checked = false;
     $('f-adminReceivedBy').value = '';
     $('f-adminHandoverDate').value = '';
+    $('f-testResult').value = 'Belum Ada Hasil';
+    $('f-testReportFile').value = '';
+    $('current-report-info').innerHTML = '';
     editingId = null;
+    editingRecordSnapshot = null;
+    clearReportFlag = false;
     $('form-mode-num').textContent = '+';
     $('form-mode-label').textContent = 'Tambah Data Baru';
     $('cancel-edit-btn').style.display = 'none';
+  }
+
+  function renderCurrentReportInfo(rec){
+    const el = $('current-report-info');
+    if(rec && rec.testReportUrl){
+      el.innerHTML = `Report saat ini: <a href="${rec.testReportUrl}" target="_blank" rel="noopener">${escapeHtml(rec.testReportName || 'Lihat file')}</a> <button type="button" class="report-clear-btn" id="clear-report-btn">Hapus Report</button>`;
+      const btn = $('clear-report-btn');
+      if(btn){
+        btn.addEventListener('click', () => {
+          clearReportFlag = true;
+          el.innerHTML = '<span style="color:var(--red);">Report akan dihapus setelah disimpan.</span>';
+        });
+      }
+    } else {
+      el.innerHTML = '';
+    }
   }
 
   function fillForm(rec){
@@ -826,9 +937,14 @@
     $('f-handedToAdmin').checked = !!rec.handedToAdmin;
     $('f-adminReceivedBy').value = rec.adminReceivedBy || '';
     $('f-adminHandoverDate').value = rec.adminHandoverDate || '';
+    $('f-testResult').value = rec.testResult || 'Belum Ada Hasil';
+    $('f-testReportFile').value = '';
     editingId = rec.id;
+    editingRecordSnapshot = rec;
+    clearReportFlag = false;
+    renderCurrentReportInfo(rec);
     $('form-mode-num').textContent = '✎';
-    $('form-mode-label').textContent = 'Edit Data — ' + rec.partCode;
+    $('form-mode-label').textContent = 'Edit Data — ' + (rec.partCode || 'Menyusul');
     $('cancel-edit-btn').style.display = 'inline-block';
     window.scrollTo({top:0, behavior:'smooth'});
   }
@@ -837,6 +953,30 @@
     const partCode = $('f-partCode').value.trim();
     const batchNumber = $('f-batchNumber').value.trim();
     if(!batchNumber){ alert('Batch Number wajib diisi.'); return; }
+
+    let testReportUrl = editingRecordSnapshot ? (editingRecordSnapshot.testReportUrl || null) : null;
+    let testReportName = editingRecordSnapshot ? (editingRecordSnapshot.testReportName || null) : null;
+    if(clearReportFlag){
+      testReportUrl = null;
+      testReportName = null;
+    }
+
+    const file = $('f-testReportFile').files[0];
+    if(file){
+      setStatus('mengunggah test report...');
+      const safeBatch = (batchNumber || 'no-batch').replace(/[^a-zA-Z0-9-_]/g, '_');
+      const path = `${safeBatch}/${Date.now()}_${file.name}`;
+      const { error: upErr } = await sb.storage.from(REPORT_BUCKET).upload(path, file, { upsert: true });
+      if(upErr){
+        console.error(upErr);
+        alert('Gagal mengunggah test report: ' + upErr.message);
+        setStatus('gagal upload report', true);
+        return;
+      }
+      const { data: urlData } = sb.storage.from(REPORT_BUCKET).getPublicUrl(path);
+      testReportUrl = urlData.publicUrl;
+      testReportName = file.name;
+    }
 
     const rec = {
       partCode,
@@ -855,7 +995,10 @@
       adminRequired: $('f-adminRequired').checked,
       handedToAdmin: $('f-handedToAdmin').checked,
       adminReceivedBy: $('f-adminReceivedBy').value.trim(),
-      adminHandoverDate: $('f-adminHandoverDate').value
+      adminHandoverDate: $('f-adminHandoverDate').value,
+      testResult: $('f-testResult').value,
+      testReportUrl,
+      testReportName
     };
 
     const dbData = toDb(rec);
@@ -915,7 +1058,9 @@
     const pcF = $('filter-partCode').value;
     const adminReqF = $('filter-adminRequired').value;
     const adminF = $('filter-admin').value;
-    return records.filter(r => {
+    const trF = $('filter-testResult').value;
+
+    const filtered = records.filter(r => {
       const matchesQ = !q || [r.partCode, r.batchNumber, r.keptBy, r.qeReceivedBy, r.adminReceivedBy].join(' ').toLowerCase().includes(q);
       const matchesStatus = !statusF || r.submissionStatus === statusF;
       const matchesQE = !qeF || (qeF === 'yes' ? !!r.handedToQE : !r.handedToQE);
@@ -924,8 +1069,24 @@
       const matchesPC = !pcF || (pcF === 'pending' ? !r.partCode : !!r.partCode);
       const matchesAdminReq = !adminReqF || (adminReqF === 'yes' ? !!r.adminRequired : !r.adminRequired);
       const matchesAdmin = !adminF || (adminF === 'yes' ? !!r.handedToAdmin : !r.handedToAdmin);
-      return matchesQ && matchesStatus && matchesQE && matchesPS && matchesERP && matchesPC && matchesAdminReq && matchesAdmin;
+      const matchesTR = !trF || (r.testResult || 'Belum Ada Hasil') === trF;
+      return matchesQ && matchesStatus && matchesQE && matchesPS && matchesERP && matchesPC && matchesAdminReq && matchesAdmin && matchesTR;
     });
+
+    // Urutan waiting list: Waiting di depan antrian, lalu Kirim, lalu Skip.
+    // Dalam grup yang sama, item dengan tanggal submission paling lama didahulukan.
+    const priority = { 'Waiting': 0, 'Kirim': 1, 'Skip': 2 };
+    filtered.sort((a, b) => {
+      const pa = priority[a.productStatus] ?? 1;
+      const pb = priority[b.productStatus] ?? 1;
+      if(pa !== pb) return pa - pb;
+      if(!a.submissionDate && !b.submissionDate) return 0;
+      if(!a.submissionDate) return 1;
+      if(!b.submissionDate) return -1;
+      return new Date(a.submissionDate) - new Date(b.submissionDate);
+    });
+
+    return filtered;
   }
 
   function renderSummary(){
@@ -974,6 +1135,9 @@
     const erpPosting = records.filter(r => r.erpStatus === 'Tinggal Posting').length;
     const erpVerif = records.filter(r => r.erpStatus === 'Sudah Verifikasi').length;
     const pcPending = records.filter(r => !r.partCode).length;
+    const testPass = records.filter(r => r.testResult === 'Pass').length;
+    const testFail = records.filter(r => r.testResult === 'Fail').length;
+    const testBelum = records.filter(r => (r.testResult || 'Belum Ada Hasil') === 'Belum Ada Hasil').length;
     $('status-breakdown').innerHTML = `
       <div class="breakdown-item"><span class="ps-pill ps-waiting">Waiting</span><span class="count">${waiting}</span></div>
       <div class="breakdown-item"><span class="ps-pill ps-kirim">Kirim</span><span class="count">${kirim}</span></div>
@@ -982,16 +1146,19 @@
       <div class="breakdown-item"><span class="erp-pill erp-tinggal-posting">Tinggal Posting</span><span class="count">${erpPosting}</span></div>
       <div class="breakdown-item"><span class="erp-pill erp-sudah-verifikasi">Sudah Verifikasi</span><span class="count">${erpVerif}</span></div>
       <div class="breakdown-item" style="margin-left:12px;padding-left:12px;border-left:1px solid var(--line);"><span class="pc-pending">\u25cb Part Code Menyusul</span><span class="count">${pcPending}</span></div>
+      <div class="breakdown-item" style="margin-left:12px;padding-left:12px;border-left:1px solid var(--line);"><span class="test-pill test-pass">\u2714 Pass</span><span class="count">${testPass}</span></div>
+      <div class="breakdown-item"><span class="test-pill test-fail">\u2716 Fail</span><span class="count">${testFail}</span></div>
+      <div class="breakdown-item"><span class="test-pill test-belum-ada-hasil">\u25cb Belum Ada Hasil</span><span class="count">${testBelum}</span></div>
     `;
   }
 
   function renderTable(){
     const filtered = getFiltered();
-    const tbody = $('table-body');
+    const list = $('queue-list');
     const empty = $('empty-state');
 
     if(filtered.length === 0){
-      tbody.innerHTML = '';
+      list.innerHTML = '';
       empty.style.display = 'block';
       empty.querySelector('div:last-child').textContent = records.length === 0
         ? 'Belum ada data. Tambahkan submission pertama lewat form di atas.'
@@ -1000,59 +1167,60 @@
     }
     empty.style.display = 'none';
 
-    tbody.innerHTML = filtered.map(r => `
-      <tr>
-        <td class="part-code">${r.partCode ? escapeHtml(r.partCode) : '<span class="pc-pending">\u25cb Menyusul</span>'}</td>
-        <td><span class="batch-tag">${escapeHtml(r.batchNumber)}</span></td>
-        <td>
-          <span class="ps-pill ps-${(r.productStatus||'Waiting').toLowerCase()}">${escapeHtml(r.productStatus || 'Waiting')}</span>
-        </td>
-        <td>
-          <span class="erp-pill erp-${erpSlug(r.erpStatus)}">${escapeHtml(r.erpStatus || 'Belum')}</span>
-        </td>
-        <td>
-          <span class="status-pill ${r.submissionStatus === 'Terkirim' ? 'status-sent' : 'status-pending'}">
-            ${r.submissionStatus === 'Terkirim' ? '● Terkirim' : '○ Belum Terkirim'}
-          </span>
-        </td>
-        <td class="mono">${fmtDate(r.submissionDate)}</td>
-        <td class="qty">${r.sampleQty ?? 0} pcs</td>
-        <td>${r.keptBy ? escapeHtml(r.keptBy) : '<span style="color:var(--muted)">—</span>'}</td>
-        <td class="mono">${fmtDate(r.keptDate)}</td>
-        <td>
-          <span class="qe-pill ${r.handedToQE ? 'qe-done' : 'qe-pending'}">
-            ${r.handedToQE ? '✔ Sudah' : '✘ Belum'}
-          </span>
-          ${r.handedToQE ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;">${r.qeReceivedBy ? escapeHtml(r.qeReceivedBy) : ''}${r.qeReceivedBy && r.qeHandoverDate ? ' · ' : ''}${r.qeHandoverDate ? fmtDate(r.qeHandoverDate) : ''}</div>` : ''}
-        </td>
-        <td>
-          <span class="admin-req-pill ${r.adminRequired ? 'admin-req-yes' : 'admin-req-no'}">
-            ${r.adminRequired ? '\u26a0 Harus Kirim' : '\u2014 Tidak Perlu'}
-          </span>
-        </td>
-        <td>
-          <span class="admin-pill ${r.handedToAdmin ? 'admin-done' : 'admin-pending'}">
-            ${r.handedToAdmin ? '\u2714 Sudah' : '\u2718 Belum'}
-          </span>
-          ${r.handedToAdmin ? `<div style="font-size:11px;color:var(--muted);margin-top:4px;">${r.adminReceivedBy ? escapeHtml(r.adminReceivedBy) : ''}${r.adminReceivedBy && r.adminHandoverDate ? ' · ' : ''}${r.adminHandoverDate ? fmtDate(r.adminHandoverDate) : ''}</div>` : ''}
-        </td>
-        <td class="notes-cell">${r.notes ? escapeHtml(r.notes) : '—'}</td>
-        <td>
-          <div class="row-actions">
-            <button class="icon-btn" data-edit="${r.id}">Edit</button>
-            <button class="icon-btn" data-del="${r.id}">Hapus</button>
-          </div>
-        </td>
-      </tr>
-    `).join('');
+    list.innerHTML = filtered.map((r, idx) => {
+      const psClass = (r.productStatus || 'Waiting').toLowerCase();
+      const testResult = r.testResult || 'Belum Ada Hasil';
+      const testClass = 'test-' + testResult.toLowerCase().replace(/\s+/g, '-');
 
-    tbody.querySelectorAll('[data-edit]').forEach(btn => {
+      return `
+      <div class="queue-card qc-${psClass}">
+        <div class="queue-rank">#${idx + 1}</div>
+        <div class="queue-body">
+          <div class="queue-top">
+            <span class="part-code">${r.partCode ? escapeHtml(r.partCode) : '<span class="pc-pending">\u25cb Menyusul</span>'}</span>
+            <span class="batch-tag">${escapeHtml(r.batchNumber)}</span>
+            <span class="ps-pill ps-${psClass}">${escapeHtml(r.productStatus || 'Waiting')}</span>
+            <span class="test-pill ${testClass}">${testResult === 'Pass' ? '\u2714' : testResult === 'Fail' ? '\u2716' : '\u25cb'} ${escapeHtml(testResult)}</span>
+          </div>
+          <div class="queue-badges">
+            <span class="status-pill ${r.submissionStatus === 'Terkirim' ? 'status-sent' : 'status-pending'}">
+              ${r.submissionStatus === 'Terkirim' ? '● Terkirim' : '○ Belum Terkirim'}
+            </span>
+            <span class="erp-pill erp-${erpSlug(r.erpStatus)}">${escapeHtml(r.erpStatus || 'Belum')}</span>
+            <span class="qe-pill ${r.handedToQE ? 'qe-done' : 'qe-pending'}">${r.handedToQE ? '✔ QE Sudah' : '✘ QE Belum'}</span>
+            <span class="admin-req-pill ${r.adminRequired ? 'admin-req-yes' : 'admin-req-no'}">${r.adminRequired ? '\u26a0 Harus ke Admin' : '\u2014 Admin Tidak Perlu'}</span>
+            <span class="admin-pill ${r.handedToAdmin ? 'admin-done' : 'admin-pending'}">${r.handedToAdmin ? '\u2714 Admin Sudah' : '\u2718 Admin Belum'}</span>
+          </div>
+          <div class="queue-meta">
+            <span>Submit: <strong class="mono">${fmtDate(r.submissionDate)}</strong></span>
+            <span>Qty Keep: <strong class="qty">${r.sampleQty ?? 0} pcs</strong></span>
+            <span>Di-Keep: <strong>${r.keptBy ? escapeHtml(r.keptBy) : '\u2014'}</strong> ${r.keptDate ? '(' + fmtDate(r.keptDate) + ')' : ''}</span>
+            ${r.handedToQE && (r.qeReceivedBy || r.qeHandoverDate) ? `<span>QE: <strong>${r.qeReceivedBy ? escapeHtml(r.qeReceivedBy) : ''}</strong> ${r.qeHandoverDate ? '(' + fmtDate(r.qeHandoverDate) + ')' : ''}</span>` : ''}
+            ${r.handedToAdmin && (r.adminReceivedBy || r.adminHandoverDate) ? `<span>Admin: <strong>${r.adminReceivedBy ? escapeHtml(r.adminReceivedBy) : ''}</strong> ${r.adminHandoverDate ? '(' + fmtDate(r.adminHandoverDate) + ')' : ''}</span>` : ''}
+          </div>
+          ${r.notes ? `<div class="queue-notes">${escapeHtml(r.notes)}</div>` : ''}
+          <div class="queue-footer">
+            ${r.testReportUrl
+              ? `<a class="report-link-btn" href="${r.testReportUrl}" target="_blank" rel="noopener">\ud83d\udcc4 ${escapeHtml(r.testReportName || 'Lihat Test Report')}</a>`
+              : `<span class="report-none">Belum ada test report</span>`
+            }
+            <div class="row-actions">
+              <button class="icon-btn" data-edit="${r.id}">Edit</button>
+              <button class="icon-btn" data-del="${r.id}">Hapus</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('[data-edit]').forEach(btn => {
       btn.addEventListener('click', () => {
         const rec = records.find(r => r.id === btn.dataset.edit);
         if(rec) fillForm(rec);
       });
     });
-    tbody.querySelectorAll('[data-del]').forEach(btn => {
+    list.querySelectorAll('[data-del]').forEach(btn => {
       btn.addEventListener('click', () => deleteRecord(btn.dataset.del));
     });
   }
@@ -1219,6 +1387,7 @@
   $('filter-partCode').addEventListener('change', renderTable);
   $('filter-adminRequired').addEventListener('change', renderTable);
   $('filter-admin').addEventListener('change', renderTable);
+  $('filter-testResult').addEventListener('change', renderTable);
 
   loadRecords();
 })();
